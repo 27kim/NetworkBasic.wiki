@@ -46,7 +46,7 @@ private val api = Injection.provideGitHubApi()
         api.getRepos(LOGIN).enqueue(object : retrofit2.Callback<List<Repo>> {
             override fun onResponse(call: Call<List<Repo>>, response: Response<List<Repo>>) {
               if(response != null){
-                  liveData.value = emptyList()
+                  liveData.value = response.body()
               }
             }
 
@@ -55,4 +55,44 @@ private val api = Injection.provideGitHubApi()
             }
 
         })
+```
+
+  * Logging interceptor 사용
+
+build.gradle 추가 사항
+```
+  //logging interceptor 추가
+  implementation "com.squareup.okhttp3.logging-interceptor:3.9.1"
+```
+
+  * Interceptor 를 정의하고, OkHttp Client를 생성해서 Interceptor 를 add 한다
+``` fun provideLoggingInterceptor() : HttpLoggingInterceptor{
+    var logging = HttpLoggingInterceptor()
+    logging.level = if(BuildConfig.DEBUG){
+      HttpLoggingInterceptor.Level.BODY
+    }else{
+      HttpLoggingInterceptor.Level.NONE
+    }
+
+    return logging
+  }
+
+  fun provideOkHttpClient() : OkHttpClient{
+    val httpClient = OkHttpClient.Builder()
+
+    httpClient.addInterceptor(provideLoggingInterceptor())
+
+    return httpClient.build()
+  }
+```
+
+  * retrofit build 시에 httpclient를 추가한다
+```
+ fun provideRetrofit() : Retrofit{
+    return Retrofit.Builder()
+            .baseUrl("https://api.github.com")
+            .addConverterFactory(GsonConverterFactory.create())
+            .client(provideOkHttpClient())
+            .build()
+  }
 ```
